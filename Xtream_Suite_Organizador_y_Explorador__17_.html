@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Xtream Suite: Organizador + Explorador/Probador</title>
+<style>
+:root{
+  /* Paleta: sala de control de señal — casi negro azulado, doble acento
+     (cian de transmisión + índigo), estados semánticos claros. */
+  --bg1:#070b11;--bg2:#0d1b26;
+  --card:#12161f;--card-line:#1f2531;
+  --field:#161b25;--field-line:#262d3b;--field-line-hover:#323b4d;
+  --text:#eef1f6;--muted:#8b94a6;--muted-2:#5d6577;
+  --cyan:#22d3ee;--indigo:#818cf8;
+  --green:#34d399;--yellow:#fbbf24;--red:#f87171;--danger:#f87171;
+  --grad:linear-gradient(90deg,var(--cyan),var(--indigo));
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 20px 50px rgba(0,0,0,.45);
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --ease:cubic-bezier(.2,.7,.3,1);
+}
+*{box-sizing:border-box}
+::selection{background:rgba(34,211,238,.28);color:#fff}
+body{
+  margin:0;font-family:var(--font-sans);color:var(--text);
+  background:
+    radial-gradient(1100px 600px at 12% -10%,rgba(34,211,238,.10),transparent 60%),
+    radial-gradient(900px 500px at 100% 0%,rgba(129,140,248,.10),transparent 55%),
+    linear-gradient(160deg,var(--bg1),var(--bg2) 60%,var(--bg1));
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1650px;margin:20px auto;padding:0 14px}
+
+.card{
+  position:relative;background:var(--card);border:1px solid var(--card-line);
+  border-radius:var(--radius);padding:18px 18px 18px 21px;margin-bottom:14px;
+  box-shadow:var(--shadow);
+}
+.card::before{
+  content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;
+  background:var(--grad);opacity:.55;
+}
+
+h1{
+  margin:0 0 6px;text-align:center;font-size:22px;font-weight:800;letter-spacing:.2px;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+h2{margin:0 0 4px;color:var(--text);font-size:16px;font-weight:700}
+h3{margin:0 0 12px;font-size:15px;font-weight:700;letter-spacing:.2px}
+.muted{color:var(--muted);font-size:12px}
+
+.section-divider{
+  display:flex;align-items:center;gap:12px;margin:30px 0 18px;
+  color:var(--muted);font-family:var(--font-mono);font-size:11px;
+  text-transform:uppercase;letter-spacing:1.5px;
+}
+.section-divider::before,.section-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--card-line),transparent)}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.stat{
+  background:var(--field);border:1px solid var(--field-line);padding:14px;border-radius:var(--radius-sm);
+  text-align:center;transition:border-color .15s var(--ease);
+}
+.stat:hover{border-color:var(--field-line-hover)}
+.stat b{display:block;font-size:24px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--cyan);font-weight:700}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+input,select,button,textarea{
+  padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--field-line);
+  background:var(--field);color:var(--text);outline:none;font-family:var(--font-sans);font-size:13.5px;
+  transition:border-color .15s var(--ease),box-shadow .15s var(--ease),background .15s var(--ease),transform .08s var(--ease);
+}
+input,select,textarea{width:100%}
+input::placeholder,textarea::placeholder{color:var(--muted-2)}
+input:hover,select:hover,textarea:hover{border-color:var(--field-line-hover)}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+
+button{
+  cursor:pointer;font-weight:700;border:0;background:var(--grad);color:#04141a;
+  box-shadow:0 6px 16px rgba(34,211,238,.18);
+}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+button.secondary{background:var(--field);color:var(--text);border:1px solid var(--field-line);box-shadow:none}
+button.secondary:hover{border-color:var(--field-line-hover);background:#1a2029}
+button.danger{background:var(--red);color:#2a0a0a;box-shadow:0 6px 16px rgba(248,113,113,.18)}
+button.small{width:auto;padding:8px 12px;font-size:12.5px}
+button:disabled{opacity:.5;cursor:not-allowed;filter:none;transform:none}
+
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+.progress{height:9px;background:var(--field);border:1px solid var(--field-line);border-radius:20px;overflow:hidden;margin-top:10px}
+.progress>div{height:100%;width:0;background:var(--grad);box-shadow:0 0 10px rgba(34,211,238,.5);transition:width .2s var(--ease)}
+
+.drop{
+  border:2px dashed var(--field-line);border-radius:var(--radius-sm);padding:22px;text-align:center;
+  background:var(--field);transition:border-color .15s var(--ease),background .15s var(--ease);
+}
+.drop.drag{border-color:var(--cyan);background:rgba(34,211,238,.06)}
+
+.table-wrap{overflow:auto;max-height:680px;border:1px solid var(--card-line);border-radius:var(--radius-sm)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 10px;border-bottom:1px solid var(--card-line);text-align:left;vertical-align:top;overflow:hidden}
+th{
+  position:sticky;top:0;background:#0c0f16;z-index:2;white-space:nowrap;
+  font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  box-shadow:0 1px 0 var(--card-line);
+}
+tbody tr{transition:background .1s var(--ease)}
+tbody tr:hover{background:#161c27}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--field);border:1px solid var(--field-line);font-size:11px;color:var(--muted)}
+.ok{color:var(--green);font-weight:600} .warn{color:var(--yellow);font-weight:600} .bad{color:var(--red);font-weight:600}
+.url{word-break:break-word;overflow-wrap:anywhere}
+.categories{white-space:normal;word-break:break-word;overflow-wrap:anywhere;line-height:1.35}
+.cell-scroll{max-height:92px;overflow:auto;padding-right:4px}
+.cell-ellipsis{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#accTable{min-width:1650px;font-size:12px;table-layout:fixed}
+#accTable td:nth-child(1){width:45px}
+#accTable td:nth-child(2){width:230px}
+#accTable td:nth-child(3){width:150px}
+#accTable td:nth-child(4){width:150px}
+#accTable td:nth-child(5){width:135px}
+#accTable td:nth-child(6){width:160px}
+#accTable td:nth-child(7){width:80px}
+#accTable td:nth-child(8){width:110px}
+#accTable td:nth-child(9){width:340px}
+#accTable td:nth-child(10){width:170px}
+#accTable td:nth-child(11){width:300px}
+#accTable td:nth-child(1),#accTable td:nth-child(7),#accTable td:nth-child(8){
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted)
+}
+#expTable{min-width:1100px;font-size:13px}
+#expTable td:nth-child(4){font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.toolbar{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:9px;margin-bottom:10px}
+textarea{min-height:130px;resize:vertical;font-family:var(--font-sans)}
+.modal{display:none;position:fixed;inset:0;background:rgba(4,6,10,.72);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal.show{display:flex}
+.modal-content{width:min(900px,100%);max-height:88vh;overflow:auto;background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+pre{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;background:#0a0d12;border:1px solid var(--card-line);padding:12px;border-radius:var(--radius-sm);max-width:100%;overflow:auto;font-family:var(--font-mono);font-size:12px}
+.detail-grid{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 12px}
+.detail-label{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.detail-value{word-break:break-word;overflow-wrap:anywhere;background:var(--field);border:1px solid var(--field-line);padding:8px 10px;border-radius:var(--radius-sm)}
+.logo{width:42px;height:42px;object-fit:contain;background:#0a0d12;border:1px solid var(--card-line);border-radius:6px}
+.exp-url{max-width:410px;word-break:break-all;color:var(--muted);font-family:var(--font-mono);font-size:11.5px}
+.category-box{max-height:340px;overflow:auto;border:1px solid var(--card-line);padding:10px;border-radius:var(--radius-sm);background:var(--field)}
+.cat{display:flex;gap:8px;align-items:center;padding:5px 0}
+.cat input{width:auto}
+.category-box summary{list-style:none;cursor:pointer;padding:3px 0}
+.category-box summary::-webkit-details-marker{display:none}
+.category-box summary::before{content:"▸ ";color:var(--cyan)}
+.category-box details[open]>summary::before{content:"▾ "}
+.star{font-size:19px;cursor:pointer;color:var(--muted-2);transition:transform .1s var(--ease),color .1s var(--ease)}
+.star:hover{transform:scale(1.15)}
+.star.on{color:#ffd84d}
+.player-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:14px}
+.player-box{background:#05070a;border:1px solid var(--card-line);border-radius:var(--radius);padding:10px}
+.player-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--radius-sm);overflow:hidden;box-shadow:inset 0 0 0 1px var(--card-line)}
+#exp_nativePlayer{display:block;position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+#exp_iframePlayer{display:none;position:absolute;inset:0;width:100%;height:100%;background:#000;border:0}
+.player-info{background:var(--field);border:1px solid var(--field-line);border-radius:var(--radius-sm);padding:14px}
+.player-info strong{display:block;color:var(--cyan);font-size:16px;font-weight:700;margin-bottom:6px}
+.player-url{margin-top:10px;word-break:break-all;font-size:12px;color:var(--muted);font-family:var(--font-mono)}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--field-line);border-radius:20px;border:2px solid var(--card)}
+::-webkit-scrollbar-thumb:hover{background:var(--field-line-hover)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:850px){.player-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.detail-grid{grid-template-columns:1fr}}
+@media(max-width:1000px){.grid,.grid3,.stats,.toolbar{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.grid,.grid3,.stats,.toolbar{grid-template-columns:1fr}.card{padding:16px 16px 16px 19px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  if(window.pdfjsLib){
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Xtream Suite: Organizador + Explorador/Probador</h1>
+    <div class="muted" style="text-align:center">Importa y organiza cientos de accesos Xtream, comprueba su estado y, con un clic en "Probar", ábrelos directamente en el explorador para ver categorías y reproducir canales.</div>
+  </div>
+
+  <div class="section-divider">1 · Organizador de cuentas</div>
+
+  <div class="card">
+    <h3>Importar archivo TXT / PDF</h3>
+    <div id="acc_dropZone" class="drop">
+      Arrastra aquí tu archivo TXT o PDF, o selecciónalo manualmente.
+      <div class="actions" style="justify-content:center">
+        <input id="acc_fileInput" type="file" accept=".txt,.csv,.m3u,.m3u8,.pdf" style="max-width:420px">
+      </div>
+    </div>
+    <div class="muted" style="margin-top:8px">
+      Formatos admitidos: URL completa de get.php/player_api.php (una o varias por línea), líneas con host|usuario|contraseña, bloques NB:/URL/USERNAME/PASSWORD, o bloques con servidor/usuario/contraseña. También admite archivos PDF (se extrae el texto automáticamente). Los emojis se eliminan automáticamente.
+    </div>
+    <textarea id="acc_manualText" placeholder="También puedes pegar aquí hasta cientos de líneas..."></textarea>
+    <div class="actions">
+      <button class="small" onclick="importManual()">Importar texto pegado</button>
+      <button class="small secondary" onclick="removeDuplicates()">Eliminar duplicados</button>
+      <button class="small secondary" onclick="saveLocal()">Guardar localmente</button>
+      <button class="small secondary" onclick="loadLocal()">Cargar guardado</button>
+      <button class="small danger" onclick="clearAll()">Limpiar todo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><b id="acc_sTotal">0</b>Total</div>
+      <div class="stat"><b id="acc_sActive">0</b>Activos</div>
+      <div class="stat"><b id="acc_sExpired">0</b>Expirados</div>
+      <div class="stat"><b id="acc_sError">0</b>Error/CORS</div>
+      <div class="stat"><b id="acc_sCats">0</b>Con categorías</div>
+      <div class="stat"><b id="acc_sVisible">0</b>Visibles</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Comprobación masiva</h3>
+    <div class="grid">
+      <select id="acc_concurrency">
+        <option value="1" selected>1 conexión simultánea</option>
+      </select>
+      <select id="acc_categoryMode">
+        <option value="live">Categorías TV</option>
+        <option value="movie">Categorías Películas</option>
+        <option value="series">Categorías Series</option>
+        <option value="all">Todas las categorías</option>
+      </select>
+      <select id="acc_timeout">
+        <option value="8000">Timeout 8 segundos</option>
+        <option value="12000" selected>Timeout 12 segundos</option>
+        <option value="20000">Timeout 20 segundos</option>
+      </select>
+      <select id="acc_scanScope">
+        <option value="all">Comprobar todos</option>
+        <option value="visible">Solo visibles</option>
+        <option value="unchecked">Solo no comprobados</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="small" onclick="startScan()">Comprobar estado y categorías</button>
+      <button class="small secondary" onclick="stopScan()">Detener</button>
+    </div>
+    <div class="progress"><div id="acc_bar"></div></div>
+    <div id="acc_status" class="muted">Listo.</div>
+    <div id="acc_maxConnInfo" class="muted" style="margin-top:5px">Máximo detectado en el archivo: 1</div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input id="acc_search" placeholder="Buscar servidor, usuario o categoría..." oninput="renderAccounts()">
+      <select id="acc_statusFilter" onchange="renderAccounts()">
+        <option value="all">Todos los estados</option>
+        <option value="active">Activos</option>
+        <option value="expired">Expirados</option>
+        <option value="error">Error/CORS</option>
+        <option value="unchecked">No comprobados</option>
+      </select>
+      <select id="acc_expiryFilter" onchange="renderAccounts()">
+        <option value="all">Cualquier expiración</option>
+        <option value="7">Expira en 7 días</option>
+        <option value="30">Expira en 30 días</option>
+        <option value="90">Expira en 90 días</option>
+        <option value="none">Sin fecha</option>
+      </select>
+      <select id="acc_sortBy" onchange="renderAccounts()">
+        <option value="server">Ordenar por servidor</option>
+        <option value="user">Ordenar por usuario</option>
+        <option value="expiry">Ordenar por expiración</option>
+        <option value="status">Ordenar por estado</option>
+      </select>
+      <select id="acc_exportType">
+        <option value="csv">Exportar CSV</option>
+        <option value="json">Exportar JSON</option>
+        <option value="txt">Exportar TXT</option>
+      </select>
+    </div>
+
+    <div class="actions">
+      <button class="small" onclick="exportAccounts()">Exportar visibles</button>
+      <button class="small secondary" onclick="renderAccounts()">Actualizar tabla</button>
+      <button class="small secondary" onclick="toggleCompact()">Vista compacta/amplia</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="accTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Servidor</th><th>Usuario</th><th>Contraseña</th><th>Estado</th>
+            <th>Expiración</th><th>Días</th><th>Conexiones</th><th>Categorías</th>
+            <th>Última revisión</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="acc_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-divider">2 · Explorador y probador de cuentas</div>
+
+  <div class="card" id="explorerCard">
+    <h2>Explorador y Reproductor</h2>
+    <div class="muted" style="margin-bottom:10px">Ingresa datos manualmente o usa el botón <strong>"Probar"</strong> en la tabla de arriba para cargar una cuenta aquí automáticamente.</div>
+
+    <div class="grid">
+      <input id="exp_host" placeholder="http://servidor:8080">
+      <input id="exp_user" placeholder="Usuario">
+      <input id="exp_pass" type="password" placeholder="Contraseña">
+      <select id="exp_contentType">
+        <option value="live">TV en vivo</option>
+        <option value="movie">Películas</option>
+        <option value="series">Series</option>
+      </select>
+    </div>
+
+    <div class="actions">
+      <button class="small" onclick="loadCategories()">Cargar categorías</button>
+      <button class="small secondary" onclick="saveProfile()">Guardar perfil</button>
+      <button class="small secondary" onclick="loadProfile()">Cargar perfil</button>
+      <button class="small secondary" onclick="clearProfile()">Borrar perfil</button>
+    </div>
+
+    <div class="progress"><div id="exp_bar"></div></div>
+    <div id="exp_status" class="muted">Listo.</div>
+  </div>
+
+  <div class="card">
+    <div class="stats" style="grid-template-columns:repeat(6,1fr)">
+      <div class="stat"><b id="exp_statCats">0</b>Categorías</div>
+      <div class="stat"><b id="exp_statStreams">0</b>Elementos cargados</div>
+      <div class="stat"><b id="exp_statVisible">0</b>Resultados visibles</div>
+      <div class="stat"><b id="exp_statFavs">0</b>Favoritos</div>
+      <div class="stat"><b id="exp_statOk">0</b>Canales activos</div>
+      <div class="stat"><b id="exp_statErr">0</b>Canales con error</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Categorías</h3>
+    <div class="muted" style="margin-bottom:8px">Se agrupan automáticamente por el prefijo detectado en el nombre (país, género, etc.) y se ordenan alfabéticamente dentro de cada grupo.</div>
+    <div class="grid3">
+      <input id="exp_catSearch" placeholder="Buscar categoría..." oninput="renderCategories()">
+      <select id="exp_catSort" onchange="renderCategories()">
+        <option value="group" selected>Agrupadas y ordenadas</option>
+        <option value="alpha">Alfabético (sin grupos)</option>
+        <option value="original">Orden original de la API</option>
+      </select>
+      <div class="actions" style="margin-top:0">
+        <button class="small secondary" onclick="selectAllCats(true)">Seleccionar todas</button>
+        <button class="small secondary" onclick="selectAllCats(false)">Quitar selección</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="small" onclick="loadSelectedCategories()">Cargar seleccionadas</button>
+    </div>
+    <div id="exp_categoryBox" class="category-box"><span class="muted">Primero carga las categorías.</span></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input id="exp_search" placeholder="Buscar por nombre, ID o categoría..." oninput="renderStreams()">
+      <select id="exp_streamFormat" onchange="renderStreams()">
+        <option value="ts">Formato .ts</option>
+        <option value="m3u8">Formato .m3u8</option>
+      </select>
+      <select id="exp_favFilter" onchange="renderStreams()">
+        <option value="all">Todos</option>
+        <option value="favorites">Solo favoritos</option>
+      </select>
+      <select id="exp_testFilter" onchange="renderStreams()">
+        <option value="all">Cualquier estado</option>
+        <option value="ok">Solo activos</option>
+        <option value="error">Solo con error</option>
+        <option value="untested">Solo no comprobados</option>
+      </select>
+      <select id="exp_exportType">
+        <option value="csv">Exportar CSV</option>
+        <option value="m3u">Exportar M3U</option>
+        <option value="txt">Exportar TXT</option>
+        <option value="json">Exportar JSON</option>
+      </select>
+    </div>
+
+    <div class="actions">
+      <button class="small" onclick="exportStreams()">Exportar resultados visibles</button>
+      <button class="small secondary" onclick="renderStreams()">Actualizar tabla</button>
+      <button class="small secondary" onclick="clearResults()">Limpiar resultados</button>
+    </div>
+
+    <div class="section-divider" style="margin:18px 0 10px">Comprobar conexión de canales</div>
+    <div class="muted" style="margin-bottom:8px">
+      Prueba una petición directa a cada URL de canal visible para ver si el servidor responde. Nota: un canal marcado como "Error" puede estar realmente caído, <strong>o</strong> puede que el servidor bloquee este tipo de comprobación por código (mismo motivo por el que a veces hay que usar "Abrir en VLC") aunque el canal sí reproduzca bien. Ante la duda, pruébalo también con el botón "Reproducir".
+    </div>
+    <div class="grid3">
+      <select id="exp_testConcurrency">
+        <option value="1">1 conexión simultánea</option>
+        <option value="3">3 conexiones simultáneas</option>
+        <option value="5" selected>5 conexiones simultáneas</option>
+        <option value="10">10 conexiones simultáneas</option>
+        <option value="20">20 conexiones simultáneas</option>
+      </select>
+      <select id="exp_testTimeout">
+        <option value="6000">Timeout 6 segundos</option>
+        <option value="10000" selected>Timeout 10 segundos</option>
+        <option value="15000">Timeout 15 segundos</option>
+      </select>
+      <div class="actions" style="margin-top:0">
+        <button class="small" onclick="testVisibleStreams()">Comprobar canales visibles</button>
+        <button class="small secondary" onclick="stopStreamTest()">Detener</button>
+      </div>
+    </div>
+    <div class="progress"><div id="exp_testBar"></div></div>
+    <div id="exp_testStatus" class="muted">Listo.</div>
+
+    <div class="table-wrap" style="margin-top:12px">
+      <table id="expTable">
+        <thead>
+          <tr>
+            <th>Fav.</th><th>Logo</th><th>Nombre</th><th>ID</th><th>Categoría</th><th>Tipo</th><th>Estado</th><th>URL</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="exp_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Reproductor HTML5</h3>
+    <div class="player-grid">
+      <div class="player-box">
+        <div class="player-frame">
+          <video id="exp_nativePlayer" controls playsinline preload="metadata" referrerpolicy="no-referrer"></video>
+          <iframe id="exp_iframePlayer" referrerpolicy="no-referrer" allow="autoplay; fullscreen"></iframe>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <select id="exp_playerFit" onchange="setPlayerFit()" style="width:auto">
+            <option value="contain" selected>Ajustar (mantiene proporción)</option>
+            <option value="cover">Rellenar (recorta bordes)</option>
+            <option value="fill">Estirar (puede deformar)</option>
+          </select>
+        </div>
+      </div>
+      <div class="player-info">
+        <strong id="exp_playerTitle">Selecciona un canal o película</strong>
+        <div id="exp_playerMeta" class="muted">M3U8 usa HLS.js (Chrome/Edge/Firefox) o soporte nativo (Safari). TS usa mpegts.js.</div>
+        <div id="exp_playerUrl" class="player-url"></div>
+        <div id="exp_playerStatus" class="player-url" style="margin-top:6px;font-weight:bold"></div>
+        <div id="exp_diagnosticBox" class="player-url" style="white-space:pre-line;margin-top:10px"></div>
+        <div class="actions">
+          <button class="small secondary" type="button" onclick="stopPlayer()">Detener</button>
+          <button class="small secondary" type="button" onclick="reloadPlayer()">Recargar</button>
+          <button class="small secondary" type="button" onclick="copyPlayerUrl()">Copiar URL</button>
+          <button class="small secondary" type="button" onclick="openPlayerUrl()">Abrir enlace</button>
+          <button class="small secondary" type="button" onclick="openInVLC()">Abrir en VLC</button>
+          <button class="small secondary" type="button" onclick="runDiagnostics()">Diagnóstico</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="acc_modal" class="modal" onclick="if(event.target.id==='acc_modal')this.classList.remove('show')">
+  <div class="modal-content">
+    <div class="actions"><button class="small secondary" onclick="$('acc_modal').classList.remove('show')">Cerrar</button></div>
+    <h3>Detalle de la cuenta</h3>
+    <div id="acc_detail" class="detail-grid"></div>
+  </div>
+</div>
+
+<div id="exp_modal" class="modal" onclick="if(event.target.id==='exp_modal')this.classList.remove('show')">
+  <div class="modal-content">
+    <div class="actions">
+      <button class="small secondary" onclick="$('exp_modal').classList.remove('show')">Cerrar</button>
+    </div>
+    <h3>Inspector del elemento</h3>
+    <pre id="exp_inspectData"></pre>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+
+// Agrupa llamadas repetidas a una función de render en un solo repintado por
+// frame (requestAnimationFrame). Se usa durante comprobaciones masivas
+// (cientos de cuentas/canales) para no re-renderizar la tabla completa en
+// cada resultado individual, lo que libera CPU/hilo principal y ayuda a que
+// la reproducción de video en curso no se trabe mientras se comprueba.
+function throttleRender(fn){
+  let scheduled = false;
+  return function(){
+    if(scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(()=>{
+      scheduled = false;
+      fn();
+    });
+  };
+}
+
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function csvEscape(v){return `"${String(v??"").replace(/"/g,'""')}"`}
+function download(content,name,mime){
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+// ============ ORGANIZADOR (gestión de cuentas) ============
+
+let records=[];
+let scanStopped=false;
+
+function removeEmojis(value){
+  return String(value ?? "")
+    .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu,"")
+    .replace(/[\u{1F300}-\u{1FAFF}]/gu,"")
+    .replace(/[\u{2600}-\u{27BF}]/gu,"")
+    .replace(/[\u{2300}-\u{23FF}]/gu,"")
+    .replace(/[\u{2B00}-\u{2BFF}]/gu,"")
+    .replace(/[\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]/gu,"")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+function looksLikeHost(value){
+  const v=removeEmojis(value).trim();
+  return /^(?:https?:\/\/)?(?:localhost|(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d{1,5})?(?:\/.*)?$/i.test(v);
+}
+
+function normalizeHost(v){
+  v=removeEmojis(v).trim();
+
+  // If a full Xtream URL was supplied, preserve only protocol + hostname + port.
+  try{
+    const candidate=/^https?:\/\//i.test(v)?v:"http://"+v;
+    const u=new URL(candidate);
+    if(u.hostname){
+      return `${u.protocol}//${u.host}`.replace(/\/+$/,"");
+    }
+  }catch{}
+
+  v=v.replace(/\/+$/,"");
+  if(!/^https?:\/\//i.test(v) && v) v="http://"+v;
+  return v;
+}
+function keyOf(r){return `${r.host}|${r.user}|${r.pass}`.toLowerCase()}
+function makeRecord(host,user,pass,source=""){
+  return {
+    host:normalizeHost(host),
+    user:removeEmojis(user),
+    pass:removeEmojis(pass),
+    source:removeEmojis(source),
+    status:"unchecked",expiry:null,expiryText:"",daysLeft:null,
+    activeConnections:null,maxConnections:null,categories:[],
+    importedMaxConnections:null,
+    checkedAt:"",message:"",raw:null
+  };
+}
+
+function parseText(text){
+  const found=[];
+  const originalText=String(text||"").replace(/\r/g,"");
+
+  // Cualquier línea que hable de categorías se ignora SIEMPRE como posible
+  // host/usuario/contraseña. Esto evita que "Categorías: Deportes, Cine..."
+  // termine confundido con un campo de credencial.
+  const CATEGORY_LABEL=/^\s*(categor[ií]as?|category|categories|grupo|group|genero|género)\s*[:=]/i;
+
+  function clean(v){
+    return removeEmojis(String(v||""))
+      .replace(/^[\s:=-]+/,"")
+      .replace(/\s+/g," ")
+      .trim();
+  }
+
+  function maxConnFromBlock(block){
+    const m=block.match(/(?:^|\n)\s*(?:MAXCONN|MAX_CONNECTIONS|MAX CONNECTIONS)\s*:\s*(\d+)/im);
+    return m ? Number(m[1]) : null;
+  }
+
+  function pushRecord(host,user,pass,source,mx){
+    if(!host || !user || !pass) return;
+    if(CATEGORY_LABEL.test(user) || CATEGORY_LABEL.test(pass)) return; // por si acaso
+    const r=makeRecord(host,user,pass,source);
+    if(Number.isFinite(mx) && mx>0){
+      r.maxConnections=mx;
+      r.importedMaxConnections=mx;
+    }
+    found.push(r);
+  }
+
+  function addFromUrl(candidateRaw, sourceBlock, mx){
+    try{
+      const candidate=candidateRaw.replace(/[),.;]+$/,"");
+      const u=new URL(candidate);
+      const user=u.searchParams.get("username") || u.searchParams.get("user");
+      const pass=u.searchParams.get("password") || u.searchParams.get("pass");
+      if(user && pass){
+        pushRecord(`${u.protocol}//${u.host}`,user,pass,sourceBlock,mx);
+        return true;
+      }
+    }catch{}
+    return false;
+  }
+
+  // Formato por bloques: NB, URL, STATUS, USERNAME, PASSWORD, MAXCONN...
+  // Si el texto no usa marcadores "NB:", se separa por líneas en blanco para
+  // no mezclar cientos de cuentas distintas en un único bloque gigante.
+  const hasNbMarkers=/^\s*NB\s*:\s*\d+/im.test(originalText);
+  const blocks=hasNbMarkers
+    ? originalText.split(/(?=^\s*NB\s*:\s*\d+)/gim).map(x=>x.trim()).filter(Boolean)
+    : originalText.split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean);
+
+  for(const block of blocks){
+    const mxBlock=maxConnFromBlock(block);
+
+    // 1) URLs completas de Xtream: procesar TODAS las que haya en el bloque,
+    //    no solo la primera.
+    const urls=block.match(/https?:\/\/[^\s"'<>]+/ig)||[];
+    let addedAny=false;
+    for(const candidate of urls){
+      if(addFromUrl(candidate,block,mxBlock)) addedAny=true;
+    }
+    if(addedAny) continue;
+
+    // 2) Campos etiquetados (servidor:/usuario:/contraseña:), leídos línea
+    //    por línea con una pequeña máquina de estados en lugar de "contar
+    //    coincidencias y emparejar por posición" (eso era lo que mezclaba
+    //    los datos cuando el texto no venía en un solo formato limpio).
+    //    Cada nueva etiqueta de host cierra la cuenta anterior si ya estaba
+    //    completa y abre una nueva; cualquier línea de "categoría" se
+    //    ignora explícitamente y nunca se toma como usuario/contraseña.
+    const lines=block.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    let cur={host:null,user:null,pass:null};
+    let usedLabeledFields=false;
+
+    function flushLabeled(){
+      if(cur.host && cur.user && cur.pass){
+        pushRecord(cur.host,cur.user,cur.pass,block,mxBlock);
+      }
+      cur={host:null,user:null,pass:null};
+    }
+
+    for(const line of lines){
+      if(CATEGORY_LABEL.test(line)) continue;
+
+      const hostM=line.match(/^\s*(?:servidor|server|host|url)\s*[:=]\s*(https?:\/\/[^\s|;,]+|(?:localhost|(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d{1,5})?)/i);
+      const userM=line.match(/^\s*(?:usuario|user|username)\s*[:=]\s*([^\s|;,]+)/i);
+      const passM=line.match(/^\s*(?:contrase(?:ñ|n)a|password|pass)\s*[:=]\s*([^\s|;,]+)/i);
+
+      if(hostM){
+        usedLabeledFields=true;
+        flushLabeled();
+        cur.host=hostM[1];
+        continue;
+      }
+      if(userM){
+        usedLabeledFields=true;
+        cur.user=userM[1];
+        continue;
+      }
+      if(passM){
+        usedLabeledFields=true;
+        cur.pass=passM[1];
+        continue;
+      }
+    }
+    flushLabeled();
+    if(usedLabeledFields) continue;
+
+    // 3) Compatibilidad con líneas host|usuario|contraseña (o con "," ";"
+    //    como separador). Se prueba primero el separador "|" solo, porque
+    //    es el más usado y evita que una lista de categorías separadas por
+    //    comas ("Deportes, Cine, Series") se trocee y termine ocupando el
+    //    lugar del usuario o la contraseña. Solo si "|" no funciona se
+    //    intenta con ";" y, como último recurso, con ",".
+    for(const line of lines){
+      if(CATEGORY_LABEL.test(line)) continue;
+
+      const separators=[/\s*\|\s*/,/\s*;\s*/,/\s*,\s*/];
+      let handled=false;
+
+      for(const sep of separators){
+        const parts=line.split(sep).map(clean).filter(Boolean);
+        if(parts.length<3) continue;
+
+        const hostIndex=parts.findIndex(looksLikeHost);
+        if(hostIndex<0) continue;
+
+        // El usuario y la contraseña son los dos siguientes valores que NO
+        // son el host, respetando su orden original (así funciona igual si
+        // vienen como host|user|pass o user|host|pass, y cualquier columna
+        // extra —como categorías— simplemente se ignora).
+        const rest=parts.filter((_,idx)=>idx!==hostIndex);
+        const user=rest[0];
+        const pass=rest[1];
+        const looksLikeCredential=v=>!!v && !v.includes(",") && !CATEGORY_LABEL.test(v);
+        if(looksLikeCredential(user) && looksLikeCredential(pass)){
+          pushRecord(parts[hostIndex],user,pass,line,mxBlock);
+          handled=true;
+        }
+        break; // ya se probó este separador con éxito o sin encontrar host
+      }
+      if(handled) continue;
+    }
+  }
+
+  return found.filter(r=>r.host && r.user && r.pass && looksLikeHost(r.host));
+}
+const CONCURRENCY_OPTIONS=[1,2,3,4,5,6,7,8,10,12,15,20,25,30,40,50];
+
+function updateConcurrencyOptions(){
+  const select=$("acc_concurrency");
+  if(!select) return;
+
+  // Nota: el "max_connections" que reporta cada cuenta es el límite de streams
+  // simultáneos QUE ESA CUENTA permite reproducir a la vez, no tiene relación
+  // con cuántas cuentas distintas se pueden comprobar en paralelo. Por eso el
+  // selector ya no se limita a ese valor: la comprobación masiva puede usar
+  // tantos workers simultáneos como el usuario quiera (hasta 50).
+  const previous=Math.max(1,Number(select.value)||5);
+  select.innerHTML="";
+
+  for(const i of CONCURRENCY_OPTIONS){
+    const option=document.createElement("option");
+    option.value=String(i);
+    option.textContent=i===1 ? "1 conexión simultánea" : `${i} conexiones simultáneas`;
+    select.appendChild(option);
+  }
+
+  const fallback=CONCURRENCY_OPTIONS.includes(previous)?previous:5;
+  select.value=String(fallback);
+
+  const values=records
+    .map(r=>Number(r.maxConnections ?? r.importedMaxConnections))
+    .filter(v=>Number.isFinite(v) && v>0);
+  const maxDetected=values.length ? Math.max(...values) : null;
+  $("acc_maxConnInfo").textContent = maxDetected
+    ? `Máximo de conexiones por cuenta detectado en el archivo: ${maxDetected} (informativo, no limita la comprobación en paralelo).`
+    : `Puedes comprobar hasta ${CONCURRENCY_OPTIONS[CONCURRENCY_OPTIONS.length-1]} cuentas en paralelo.`;
+}
+
+function addRecords(items){
+  const existing=new Set(records.map(keyOf));
+  let added=0;
+  for(const r of items){
+    if(!existing.has(keyOf(r))){
+      records.push(r);existing.add(keyOf(r));added++;
+    }
+  }
+  setAccStatus(`${added} registros agregados. Total: ${records.length}`);
+  updateConcurrencyOptions();
+  renderAccounts();
+}
+
+function importManual(){
+  const text=$("acc_manualText").value;
+  if(!text.trim()){alert("Pega información primero.");return}
+  addRecords(parseText(text));
+}
+
+function isPdfFile(f){
+  return (f.type==="application/pdf") || /\.pdf$/i.test(f.name||"");
+}
+
+async function extractPdfText(f){
+  if(!window.pdfjsLib){
+    alert("No se pudo cargar el lector de PDF (pdf.js). Revisa tu conexión a internet e inténtalo de nuevo.");
+    return "";
+  }
+  const buf=await f.arrayBuffer();
+  const doc=await pdfjsLib.getDocument({data:buf}).promise;
+  let full="";
+  for(let i=1;i<=doc.numPages;i++){
+    const page=await doc.getPage(i);
+    const content=await page.getTextContent();
+    const pageText=content.items.map(it=>it.str).join(" ");
+    full+=pageText+"\n";
+  }
+  return full;
+}
+
+async function readFileAsText(f){
+  if(isPdfFile(f)){
+    setAccStatus("Leyendo PDF y extrayendo texto...");
+    const text=await extractPdfText(f);
+    setAccStatus(text ? "Texto extraído del PDF." : "No se pudo extraer texto del PDF.");
+    return text;
+  }
+  return await f.text();
+}
+
+$("acc_fileInput").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const text=await readFileAsText(f);
+  if(text && text.trim()) addRecords(parseText(text));
+});
+
+const dz=$("acc_dropZone");
+["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag")}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag")}));
+dz.addEventListener("drop",async e=>{
+  const f=e.dataTransfer.files[0]; if(!f)return;
+  const text=await readFileAsText(f);
+  if(text && text.trim()) addRecords(parseText(text));
+});
+
+function removeDuplicates(){
+  const map=new Map();
+  records.forEach(r=>map.set(keyOf(r),r));
+  records=[...map.values()];
+  setAccStatus("Duplicados eliminados.");
+  updateConcurrencyOptions();
+  renderAccounts();
+}
+function saveLocal(){
+  localStorage.setItem("xtream_organizer_records",JSON.stringify(records));
+  setAccStatus("Información guardada en este navegador.");
+}
+function loadLocal(){
+  try{records=JSON.parse(localStorage.getItem("xtream_organizer_records")||"[]");updateConcurrencyOptions();renderAccounts();setAccStatus("Información cargada.");}
+  catch{alert("No se pudo cargar el guardado.")}
+}
+function clearAll(){
+  if(!confirm("¿Eliminar todos los registros?"))return;
+  records=[];updateConcurrencyOptions();renderAccounts();setAccStatus("Información eliminada.");
+}
+function setAccStatus(t){$("acc_status").textContent=t}
+function setAccProgress(v){$("acc_bar").style.width=Math.max(0,Math.min(100,v))+"%"}
+
+async function fetchWithTimeout(url,ms){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),ms);
+  try{return await fetch(url,{cache:"no-store",signal:controller.signal,redirect:"follow"})}
+  finally{clearTimeout(timer)}
+}
+function apiUrl(r,action=""){
+  return `${r.host}/player_api.php?username=${encodeURIComponent(r.user)}&password=${encodeURIComponent(r.pass)}${action?`&action=${action}`:""}`;
+}
+function categoryActions(){
+  const m=$("acc_categoryMode").value;
+  if(m==="all") return ["get_live_categories","get_vod_categories","get_series_categories"];
+  return [m==="live"?"get_live_categories":m==="movie"?"get_vod_categories":"get_series_categories"];
+}
+function parseExpiry(v){
+  if(v===null||v===undefined||v===""||v==="0")return null;
+  const n=Number(v);
+  if(Number.isFinite(n)){
+    const d=new Date(n<1e12?n*1000:n);
+    return isNaN(d)?null:d;
+  }
+  const d=new Date(v); return isNaN(d)?null:d;
+}
+function statusFromInfo(info,expiry){
+  const auth=String(info?.auth??"");
+  const status=String(info?.status??"").toLowerCase();
+  if(auth==="0"||["expired","disabled","banned"].includes(status))return status==="expired"?"expired":"error";
+  if(expiry && expiry.getTime()<Date.now())return "expired";
+  if(auth==="1"||status==="active")return "active";
+  return "error";
+}
+async function checkRecord(r){
+  const timeout=Number($("acc_timeout").value);
+  try{
+    const resp=await fetchWithTimeout(apiUrl(r),timeout);
+    if(!resp.ok)throw new Error(`HTTP ${resp.status}`);
+    const data=await resp.json();
+    const info=data.user_info||{};
+    const expiry=parseExpiry(info.exp_date);
+    r.expiry=expiry?expiry.toISOString():null;
+    r.expiryText=expiry?expiry.toLocaleString("es-MX"):"Sin fecha";
+    r.daysLeft=expiry?Math.ceil((expiry.getTime()-Date.now())/86400000):null;
+    r.status=statusFromInfo(info,expiry);
+    r.activeConnections=info.active_cons??null;
+    r.maxConnections=info.max_connections??null;
+    r.raw=data;
+    r.message="API correcta";
+
+    const cats=[];
+    for(const action of categoryActions()){
+      try{
+        const cr=await fetchWithTimeout(apiUrl(r,action),timeout);
+        if(cr.ok){
+          const arr=await cr.json();
+          if(Array.isArray(arr)) arr.forEach(c=>{
+            const cleanName=removeEmojis(c.category_name||`ID ${c.category_id}`);
+            if(cleanName) cats.push(cleanName);
+          });
+        }
+      }catch{}
+    }
+    r.categories=[...new Set(cats)];
+    r.checkedAt=new Date().toLocaleString("es-MX");
+    updateConcurrencyOptions();
+  }catch(e){
+    r.status="error";
+    r.message=e.name==="AbortError"?"Timeout":(e.message||"Error de red/CORS");
+    r.checkedAt=new Date().toLocaleString("es-MX");
+  }
+}
+
+async function startScan(){
+  scanStopped=false;
+  let list;
+  const scope=$("acc_scanScope").value;
+  if(scope==="visible")list=visibleRecords();
+  else if(scope==="unchecked")list=records.filter(r=>r.status==="unchecked");
+  else list=[...records];
+  if(!list.length){alert("No hay registros para comprobar.");return}
+  let done=0;
+  const queue=[...list];
+  const workers=Math.min(Number($("acc_concurrency").value),queue.length);
+  setAccStatus(`Comprobando 0/${list.length}...`);
+  setAccProgress(0);
+
+  // Durante el scan se agrupa el repintado de la tabla en 1 por frame en vez
+  // de 1 por cuenta comprobada, para no saturar el hilo principal (esto
+  // ayuda a que un video reproduciéndose en paralelo no se trabe).
+  const renderAccountsThrottled = throttleRender(renderAccounts);
+
+  async function worker(){
+    while(queue.length&&!scanStopped){
+      const r=queue.shift();
+      await checkRecord(r);
+      done++;
+      setAccProgress(done/list.length*100);
+      setAccStatus(`Comprobando ${done}/${list.length}...`);
+      renderAccountsThrottled();
+    }
+  }
+  await Promise.all(Array.from({length:workers},worker));
+  renderAccounts();
+  setAccStatus(scanStopped?`Comprobación detenida en ${done}/${list.length}.`:`Comprobación terminada: ${done} registros.`);
+  if(!scanStopped)setTimeout(()=>setAccProgress(0),900);
+}
+function stopScan(){scanStopped=true;setAccStatus("Deteniendo comprobación...")}
+
+function visibleRecords(){
+  const q=$("acc_search").value.trim().toLowerCase();
+  const sf=$("acc_statusFilter").value;
+  const ef=$("acc_expiryFilter").value;
+  let list=records.filter(r=>{
+    const txt=`${r.host} ${r.user} ${r.categories.join(" ")}`.toLowerCase();
+    if(q&&!txt.includes(q))return false;
+    if(sf!=="all"&&r.status!==sf)return false;
+    if(ef==="none"&&r.expiry)return false;
+    if(["7","30","90"].includes(ef)){
+      if(r.daysLeft===null||r.daysLeft<0||r.daysLeft>Number(ef))return false;
+    }
+    return true;
+  });
+  const sort=$("acc_sortBy").value;
+  list.sort((a,b)=>{
+    if(sort==="user")return a.user.localeCompare(b.user);
+    if(sort==="expiry")return (a.expiry||"9999").localeCompare(b.expiry||"9999");
+    if(sort==="status")return a.status.localeCompare(b.status);
+    return a.host.localeCompare(b.host);
+  });
+  return list;
+}
+function statusLabel(s){
+  if(s==="active")return '<span class="ok">Activo</span>';
+  if(s==="expired")return '<span class="warn">Expirado</span>';
+  if(s==="error")return '<span class="bad">Error/CORS</span>';
+  return '<span class="muted">No comprobado</span>';
+}
+
+function renderAccounts(){
+  const list=visibleRecords();
+  const body=$("acc_tbody");body.innerHTML="";
+  const frag=document.createDocumentFragment();
+  list.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    const catsText=r.categories.length?r.categories.join(", "):"—";
+    tr.innerHTML=`
+      <td>${i+1}</td>
+      <td class="url"><div class="cell-scroll" title="${escapeHtml(r.host)}">${escapeHtml(r.host)}</div></td>
+      <td><span class="cell-ellipsis" title="${escapeHtml(r.user)}">${escapeHtml(r.user)}</span></td>
+      <td><span class="cell-ellipsis" title="${escapeHtml(r.pass)}">${escapeHtml(r.pass)}</span></td>
+      <td>${statusLabel(r.status)}<div class="muted cell-scroll">${escapeHtml(r.message)}</div></td>
+      <td><div class="cell-scroll">${escapeHtml(r.expiryText||"—")}</div></td>
+      <td>${r.daysLeft===null?"—":r.daysLeft}</td>
+      <td>${r.activeConnections??"—"} / ${r.maxConnections??"—"}</td>
+      <td class="categories"><div class="cell-scroll" title="${escapeHtml(catsText)}">${escapeHtml(catsText)}</div></td>
+      <td><div class="cell-scroll">${escapeHtml(r.checkedAt||"—")}</div></td>
+      <td>
+        <div class="actions" style="margin-top:0">
+          <button class="small check">Comprobar</button>
+          <button class="small secondary detail">Detalle</button>
+          <button class="small test">Probar</button>
+          <button class="small danger del">Eliminar</button>
+        </div>
+      </td>`;
+    tr.querySelector(".check").onclick=async()=>{await checkRecord(r);renderAccounts()};
+    tr.querySelector(".test").onclick=()=>{testInExplorer(r.host,r.user,r.pass)};
+    tr.querySelector(".detail").onclick=()=>{
+      const detail=$("acc_detail");
+      detail.innerHTML="";
+      const rows=[
+        ["Servidor",r.host],
+        ["Usuario",r.user],
+        ["Contraseña",r.pass],
+        ["Estado",r.status],
+        ["Mensaje",r.message||"—"],
+        ["Expiración",r.expiryText||"—"],
+        ["Días restantes",r.daysLeft===null?"—":r.daysLeft],
+        ["Conexiones",`${r.activeConnections??"—"} / ${r.maxConnections??"—"}`],
+        ["Categorías",r.categories.length?r.categories.join("\n"):"—"],
+        ["Última revisión",r.checkedAt||"—"],
+        ["Fuente original",r.source||"—"],
+        ["Respuesta completa",JSON.stringify(r.raw,null,2)]
+      ];
+      rows.forEach(([label,value])=>{
+        const l=document.createElement("div");
+        l.className="detail-label";
+        l.textContent=label;
+        const v=document.createElement("div");
+        v.className="detail-value";
+        v.style.whiteSpace="pre-wrap";
+        v.textContent=String(value??"—");
+        detail.appendChild(l);
+        detail.appendChild(v);
+      });
+      $("acc_modal").classList.add("show");
+    };
+    tr.querySelector(".del").onclick=()=>{records=records.filter(x=>x!==r);renderAccounts()};
+    frag.appendChild(tr);
+  });
+  body.appendChild(frag);
+
+  $("acc_sTotal").textContent=records.length;
+  $("acc_sActive").textContent=records.filter(r=>r.status==="active").length;
+  $("acc_sExpired").textContent=records.filter(r=>r.status==="expired").length;
+  $("acc_sError").textContent=records.filter(r=>r.status==="error").length;
+  $("acc_sCats").textContent=records.filter(r=>r.categories.length).length;
+  $("acc_sVisible").textContent=list.length;
+}
+
+function toggleCompact(){
+  const table=document.getElementById("accTable");
+  const compact=table.dataset.compact==="1";
+  table.dataset.compact=compact?"0":"1";
+  document.querySelectorAll(".cell-scroll").forEach(el=>{
+    el.style.maxHeight=compact?"92px":"48px";
+  });
+  setAccStatus(compact?"Vista amplia activada.":"Vista compacta activada.");
+}
+
+function exportAccounts(){
+  const list=visibleRecords();
+  if(!list.length){alert("No hay resultados visibles.");return}
+  const type=$("acc_exportType").value;
+  const stamp=new Date().toISOString().slice(0,10);
+  if(type==="csv"){
+    const rows=[["Servidor","Usuario","Contraseña","Estado","Expiración","Días restantes","Conexiones activas","Máximo conexiones","Categorías","Última revisión","Mensaje"]];
+    list.forEach(r=>rows.push([r.host,r.user,r.pass,r.status,r.expiryText,r.daysLeft,r.activeConnections,r.maxConnections,r.categories.join(" | "),r.checkedAt,r.message]));
+    download("\uFEFF"+rows.map(row=>row.map(csvEscape).join(",")).join("\n"),`xtream_organizador_${stamp}.csv`,"text/csv;charset=utf-8");
+  }else if(type==="json"){
+    download(JSON.stringify(list,null,2),`xtream_organizador_${stamp}.json`,"application/json;charset=utf-8");
+  }else{
+    const txt=list.map(r=>`${r.host}|${r.user}|${r.pass}|${r.status}|${r.expiryText}|${r.categories.join(", ")}`).join("\n");
+    download(txt,`xtream_organizador_${stamp}.txt`,"text/plain;charset=utf-8");
+  }
+}
+
+// ============ EXPLORADOR / PROBADOR (categorías y reproductor) ============
+
+let categories = [];
+let streams = [];
+let categoryNames = {};
+let favorites = new Set(JSON.parse(localStorage.getItem("xtream_favorites") || "[]"));
+let currentPlayerUrl = "";
+let hlsInstance = null;
+let mpegtsInstance = null;
+let watchdogTimer = null;
+let watchdogAutoReloads = 0;
+
+
+function baseHost(){ return $("exp_host").value.trim().replace(/\/+$/,""); }
+function setExpStatus(text){ $("exp_status").textContent = text; }
+function setPlayerStatus(text, type){
+  const el = $("exp_playerStatus");
+  if(!el) return;
+  el.textContent = text;
+  el.className = "player-url" + (type ? " " + type : "");
+  setExpStatus(text);
+}
+function setExpProgress(percent){ $("exp_bar").style.width = Math.max(0,Math.min(100,percent))+"%"; }
+
+// Ajuste de imagen del video: "contain" mantiene proporción (con bordes
+// negros en canales de baja resolución o 4:3), "cover" rellena el recuadro
+// recortando bordes, "fill" estira sin respetar proporción. Solo aplica al
+// <video> (hls.js/mpegts.js/nativo); el iframe de último recurso muestra el
+// reproductor propio del servidor, que no se puede reescalar desde aquí.
+function setPlayerFit(){
+  const fit = $("exp_playerFit").value;
+  $("exp_nativePlayer").style.objectFit = fit;
+}
+
+function credentials(){
+  return {
+    host: baseHost(),
+    user: $("exp_user").value.trim(),
+    pass: $("exp_pass").value
+  };
+}
+
+function api(action, extra=""){
+  const c = credentials();
+  return `${c.host}/player_api.php?username=${encodeURIComponent(c.user)}&password=${encodeURIComponent(c.pass)}&action=${action}${extra}`;
+}
+
+function validateCredentials(){
+  const c = credentials();
+  if(!c.host || !c.user || !c.pass){
+    alert("Completa servidor, usuario y contraseña.");
+    return false;
+  }
+  try{ new URL(c.host); }catch{
+    alert("La dirección del servidor no es válida.");
+    return false;
+  }
+  return true;
+}
+
+async function fetchJSON(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = await r.json();
+  if(!Array.isArray(data)) throw new Error("La respuesta de la API no es una lista válida.");
+  return data;
+}
+
+function categoryAction(){
+  const t = $("exp_contentType").value;
+  return t==="live" ? "get_live_categories" :
+         t==="movie" ? "get_vod_categories" : "get_series_categories";
+}
+
+function streamAction(){
+  const t = $("exp_contentType").value;
+  return t==="live" ? "get_live_streams" :
+         t==="movie" ? "get_vod_streams" : "get_series";
+}
+
+async function loadCategories(){
+  if(!validateCredentials()) return;
+
+  try{
+    categories = [];
+    streams = [];
+    renderStreams();
+    renderCategories();
+    $("exp_statCats").textContent = "0";
+    setExpStatus("Conectando con player_api.php...");
+    setExpProgress(10);
+
+    const url = api(categoryAction());
+    const response = await fetch(url, {
+      method:"GET",
+      cache:"no-store",
+      redirect:"follow"
+    });
+
+    setExpProgress(55);
+
+    if(!response.ok){
+      throw new Error(`El servidor respondió HTTP ${response.status}`);
+    }
+
+    const raw = await response.text();
+    let parsed;
+    try{
+      parsed = JSON.parse(raw);
+    }catch{
+      throw new Error("La respuesta no es JSON. Verifica la URL, el puerto y las credenciales.");
+    }
+
+    if(!Array.isArray(parsed)){
+      const detail = parsed && parsed.user_info && parsed.user_info.auth===0
+        ? "Las credenciales fueron rechazadas."
+        : "La API no devolvió una lista de categorías.";
+      throw new Error(detail);
+    }
+
+    categories = parsed;
+    categoryNames = {};
+    categories.forEach(c=>{
+      categoryNames[String(c.category_id)] = c.category_name || "Sin categoría";
+    });
+
+    $("exp_statCats").textContent = categories.length;
+    renderCategories();
+    setExpProgress(100);
+    setExpStatus(`${categories.length} categorías cargadas correctamente.`);
+    setTimeout(()=>setExpProgress(0),700);
+  }catch(e){
+    console.error(e);
+    setExpProgress(0);
+    setExpStatus("No fue posible cargar las categorías.");
+    alert(
+      "No se pudieron cargar las categorías.\n\n" +
+      e.message +
+      "\n\nPosibles causas:\n" +
+      "• El servidor bloquea CORS.\n" +
+      "• La página está en HTTPS y el servidor usa HTTP.\n" +
+      "• URL, puerto, usuario o contraseña incorrectos.\n" +
+      "• El servidor no usa una API Xtream compatible."
+    );
+  }
+}
+
+// --- Organización mejorada de categorías: limpieza, orden natural y agrupación ---
+
+function splitCategoryGroup(rawName){
+  const name = removeEmojis(rawName || "Sin categoría");
+  const seps = [" | ", "|", " - ", " – ", ": ", "›", "»"];
+  for(const sep of seps){
+    const idx = name.indexOf(sep);
+    if(idx > 0 && idx < name.length - sep.length){
+      const group = name.slice(0, idx).trim();
+      const rest = name.slice(idx + sep.length).trim();
+      if(group && rest) return { group, rest, clean: name };
+    }
+  }
+  return { group: "Otras categorías", rest: name, clean: name };
+}
+
+function naturalCompare(a, b){
+  return a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
+}
+
+function renderCategories(){
+  const box = $("exp_categoryBox");
+  box.innerHTML = "";
+  if(!categories.length){
+    box.innerHTML = '<span class="muted">No se encontraron categorías.</span>';
+    return;
+  }
+
+  const prevChecked = new Set([...document.querySelectorAll("#exp_categoryBox input[type=checkbox]:checked")].map(x=>x.value));
+  const q = ($("exp_catSearch") ? $("exp_catSearch").value : "").trim().toLowerCase();
+  const sortMode = $("exp_catSort") ? $("exp_catSort").value : "group";
+
+  let list = categories.map(c=>{
+    const split = splitCategoryGroup(c.category_name);
+    return { id: String(c.category_id), name: c.category_name || "Sin categoría", ...split };
+  });
+
+  if(q){
+    list = list.filter(c => c.clean.toLowerCase().includes(q) || c.id.includes(q));
+  }
+
+  if(!list.length){
+    box.innerHTML = '<span class="muted">Sin categorías que coincidan con la búsqueda.</span>';
+    return;
+  }
+
+  if(sortMode === "group"){
+    renderCategoriesGrouped(box, list, prevChecked);
+  } else if(sortMode === "alpha"){
+    list.sort((a,b)=>naturalCompare(a.clean, b.clean));
+    renderCategoriesFlat(box, list, prevChecked);
+  } else {
+    renderCategoriesFlat(box, list, prevChecked);
+  }
+}
+
+function renderCategoriesFlat(box, list, prevChecked){
+  list.forEach(c=>{
+    box.appendChild(buildCategoryRow(c, c.clean, prevChecked));
+  });
+}
+
+function renderCategoriesGrouped(box, list, prevChecked){
+  const groups = new Map();
+  list.forEach(c=>{
+    if(!groups.has(c.group)) groups.set(c.group, []);
+    groups.get(c.group).push(c);
+  });
+
+  const groupNames = [...groups.keys()].sort(naturalCompare);
+  groupNames.forEach(groupName=>{
+    const items = groups.get(groupName).sort((a,b)=>naturalCompare(a.rest, b.rest));
+    const details = document.createElement("details");
+    details.open = groupNames.length <= 8;
+    details.style.marginBottom = "4px";
+
+    const summary = document.createElement("summary");
+    summary.style.cursor = "pointer";
+    summary.style.fontWeight = "bold";
+    summary.style.padding = "4px 0";
+    summary.textContent = `${groupName} (${items.length})`;
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "small secondary";
+    toggleBtn.style.marginLeft = "10px";
+    toggleBtn.style.padding = "2px 8px";
+    toggleBtn.textContent = "Marcar/Desmarcar grupo";
+    toggleBtn.onclick = (e)=>{
+      e.preventDefault();
+      e.stopPropagation();
+      const boxes = details.querySelectorAll('input[type=checkbox]');
+      const allChecked = [...boxes].every(b=>b.checked);
+      boxes.forEach(b=>b.checked=!allChecked);
+    };
+    summary.appendChild(toggleBtn);
+    details.appendChild(summary);
+
+    items.forEach(c=>{
+      const row = buildCategoryRow(c, c.rest || c.clean, prevChecked);
+      row.style.marginLeft = "16px";
+      details.appendChild(row);
+    });
+
+    box.appendChild(details);
+  });
+}
+
+function buildCategoryRow(c, label, prevChecked){
+  const row = document.createElement("label");
+  row.className = "cat";
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.value = c.id;
+  cb.checked = prevChecked.has(c.id);
+  row.appendChild(cb);
+  const span = document.createElement("span");
+  span.textContent = `${label} (ID ${c.id})`;
+  row.appendChild(span);
+  return row;
+}
+
+function selectAllCats(value){
+  document.querySelectorAll("#exp_categoryBox input[type=checkbox]").forEach(cb=>cb.checked=value);
+}
+
+async function loadSelectedCategories(){
+  if(!validateCredentials()) return;
+  const selected = [...document.querySelectorAll("#exp_categoryBox input[type=checkbox]:checked")].map(x=>x.value);
+  if(!selected.length){
+    alert("Selecciona al menos una categoría.");
+    return;
+  }
+
+  streams = [];
+  renderStreams();
+  setExpStatus(`Cargando ${selected.length} categorías...`);
+  setExpProgress(0);
+
+  let completed = 0;
+  const concurrency = 4;
+  const queue = [...selected];
+
+  async function worker(){
+    while(queue.length){
+      const categoryId = queue.shift();
+      try{
+        const data = await fetchJSON(api(streamAction(), `&category_id=${encodeURIComponent(categoryId)}`));
+        data.forEach(item=>{
+          item.__category_id = String(item.category_id ?? categoryId);
+          item.__category_name = categoryNames[String(item.__category_id)] || "Sin categoría";
+          item.__content_type = $("exp_contentType").value;
+          streams.push(item);
+        });
+      }catch(e){
+        console.warn("Categoría no cargada:", categoryId, e);
+      }
+      completed++;
+      setExpProgress((completed/selected.length)*100);
+      setExpStatus(`Cargando categorías: ${completed}/${selected.length}`);
+      $("exp_statStreams").textContent = streams.length;
+      renderStreams();
+    }
+  }
+
+  await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},worker));
+  setExpStatus(`Carga terminada: ${streams.length} elementos.`);
+  setTimeout(()=>setExpProgress(0),800);
+}
+
+function itemId(s){
+  return String(s.stream_id ?? s.series_id ?? s.num ?? "");
+}
+
+function itemKey(s){
+  return `${s.__content_type}:${itemId(s)}`;
+}
+
+function getLogo(s){
+  return s.stream_icon || s.cover || s.movie_image || "";
+}
+
+function extensionFor(s){
+  if(s.__content_type==="live") return $("exp_streamFormat").value;
+  if(s.__content_type==="movie"){
+    return $("exp_streamFormat").value==="m3u8" ? "m3u8" : (s.container_extension || "mp4");
+  }
+  return "";
+}
+
+function streamURL(s){
+  const c = credentials();
+  const id = itemId(s);
+  if(s.__content_type==="live")
+    return `${c.host}/live/${encodeURIComponent(c.user)}/${encodeURIComponent(c.pass)}/${id}.${extensionFor(s)}`;
+  if(s.__content_type==="movie")
+    return `${c.host}/movie/${encodeURIComponent(c.user)}/${encodeURIComponent(c.pass)}/${id}.${extensionFor(s)}`;
+  return `Serie ID ${id}`;
+}
+
+function visibleStreams(){
+  const q = $("exp_search").value.trim().toLowerCase();
+  const favOnly = $("exp_favFilter").value==="favorites";
+  const testFilter = $("exp_testFilter") ? $("exp_testFilter").value : "all";
+  return streams.filter(s=>{
+    const text = `${s.name||""} ${itemId(s)} ${s.__category_name||""}`.toLowerCase();
+    if(q && !text.includes(q)) return false;
+    if(favOnly && !favorites.has(itemKey(s))) return false;
+    if(testFilter!=="all"){
+      const st = s.__testStatus || "untested";
+      if(testFilter==="untested" && st!=="untested" && st!=="testing") return false;
+      if(testFilter!=="untested" && st!==testFilter) return false;
+    }
+    return true;
+  });
+}
+
+function streamStatusBadge(s){
+  const st = s.__testStatus || "untested";
+  if(st==="ok") return '<span class="ok">● Activo</span>';
+  if(st==="error") return `<span class="bad" title="${escapeHtml(s.__testMsg||"")}">● Error</span>`;
+  if(st==="testing") return '<span class="warn">Probando...</span>';
+  return '<span class="muted">No probado</span>';
+}
+
+function renderStreams(){
+  const list = visibleStreams();
+  $("exp_tbody").innerHTML = "";
+  const frag = document.createDocumentFragment();
+
+  list.forEach(s=>{
+    const tr = document.createElement("tr");
+    const key = itemKey(s);
+    const logo = getLogo(s);
+    const url = streamURL(s);
+
+    tr.innerHTML = `
+      <td><span class="star ${favorites.has(key)?"on":""}" title="Favorito">★</span></td>
+      <td>${logo?`<img class="logo" src="${escapeHtml(logo)}" onerror="this.style.display='none'">`:""}</td>
+      <td>${escapeHtml(s.name||"")}</td>
+      <td>${escapeHtml(itemId(s))}</td>
+      <td>${escapeHtml(s.__category_name||"Sin categoría")}</td>
+      <td><span class="badge">${escapeHtml(s.__content_type)}</span></td>
+      <td>${streamStatusBadge(s)}</td>
+      <td class="exp-url">${escapeHtml(url)}</td>
+      <td>
+        <button class="small play" type="button">Reproducir</button>
+        <button class="small secondary copy" type="button">Copiar</button>
+        <button class="small secondary inspect" type="button">Inspector</button>
+      </td>`;
+
+    tr.querySelector(".star").onclick=()=>{
+      favorites.has(key) ? favorites.delete(key) : favorites.add(key);
+      localStorage.setItem("xtream_favorites",JSON.stringify([...favorites]));
+      renderStreams();
+    };
+    tr.querySelector(".play").onclick=()=>playStream(s);
+    tr.querySelector(".copy").onclick=()=>copyText(url);
+    tr.querySelector(".inspect").onclick=()=>inspectItem(s);
+    frag.appendChild(tr);
+  });
+
+  $("exp_tbody").appendChild(frag);
+  $("exp_statVisible").textContent = list.length;
+  $("exp_statStreams").textContent = streams.length;
+  $("exp_statFavs").textContent = favorites.size;
+  $("exp_statOk").textContent = streams.filter(s=>s.__testStatus==="ok").length;
+  $("exp_statErr").textContent = streams.filter(s=>s.__testStatus==="error").length;
+}
+
+
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    setExpStatus("URL copiada.");
+  }catch{
+    const ta=document.createElement("textarea");
+    ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+    setExpStatus("URL copiada.");
+  }
+}
+
+let streamTestStopped = false;
+
+function setExpTestStatus(t){ $("exp_testStatus").textContent = t; }
+function setExpTestProgress(v){ $("exp_testBar").style.width = Math.max(0,Math.min(100,v))+"%"; }
+
+// Petición directa a la URL del canal para ver si el servidor responde. Se
+// cancela la lectura del cuerpo apenas llegan los encabezados, para no
+// descargar el stream completo. Importante: esto usa fetch(), que SÍ está
+// sujeto a CORS (a diferencia de reproducir el canal directamente), así que
+// un resultado "Error" no siempre significa que el canal esté caído.
+async function checkStreamReachable(url, timeoutMs){
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), timeoutMs);
+  try{
+    const resp = await fetch(url, { cache:"no-store", signal:controller.signal, redirect:"follow" });
+    if(resp.body && resp.body.cancel){
+      try{ await resp.body.cancel(); }catch(e){}
+    }
+    if(resp.ok) return { ok:true, msg:`HTTP ${resp.status}` };
+    return { ok:false, msg:`HTTP ${resp.status}` };
+  }catch(e){
+    const msg = e.name==="AbortError" ? "Timeout" : (e.message || "Error de red/CORS");
+    return { ok:false, msg };
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function testVisibleStreams(){
+  const list = visibleStreams();
+  if(!list.length){ alert("No hay canales visibles para comprobar."); return; }
+
+  streamTestStopped = false;
+  const timeout = Number($("exp_testTimeout").value);
+  const workers = Math.min(Number($("exp_testConcurrency").value), list.length);
+  const queue = [...list];
+  let done = 0;
+
+  list.forEach(s=>{ s.__testStatus = "testing"; });
+  renderStreams();
+  setExpTestStatus(`Comprobando 0/${list.length}...`);
+  setExpTestProgress(0);
+
+  const renderStreamsThrottled = throttleRender(renderStreams);
+
+  async function worker(){
+    while(queue.length && !streamTestStopped){
+      const s = queue.shift();
+      const url = streamURL(s);
+      const result = await checkStreamReachable(url, timeout);
+      s.__testStatus = result.ok ? "ok" : "error";
+      s.__testMsg = result.msg;
+      done++;
+      setExpTestProgress(done/list.length*100);
+      setExpTestStatus(`Comprobando ${done}/${list.length}...`);
+      renderStreamsThrottled();
+    }
+  }
+
+  await Promise.all(Array.from({length:workers}, worker));
+  renderStreams();
+  const okCount = list.filter(s=>s.__testStatus==="ok").length;
+  const errCount = list.filter(s=>s.__testStatus==="error").length;
+  setExpTestStatus(
+    streamTestStopped
+      ? `Comprobación detenida en ${done}/${list.length}.`
+      : `Comprobación terminada: ${okCount} activos, ${errCount} con error de ${list.length}.`
+  );
+  if(!streamTestStopped) setTimeout(()=>setExpTestProgress(0), 900);
+}
+
+function stopStreamTest(){
+  streamTestStopped = true;
+  setExpTestStatus("Deteniendo comprobación...");
+}
+
+
+function destroyHls(){
+  if(hlsInstance){
+    try{ hlsInstance.destroy(); }catch(e){}
+    hlsInstance = null;
+  }
+}
+
+function destroyMpegts(){
+  if(mpegtsInstance){
+    try{ mpegtsInstance.pause(); }catch(e){}
+    try{ mpegtsInstance.unload(); }catch(e){}
+    try{ mpegtsInstance.detachMediaElement(); }catch(e){}
+    try{ mpegtsInstance.destroy(); }catch(e){}
+    mpegtsInstance = null;
+  }
+}
+
+// Muchos paneles Xtream cortan la conexión del stream después de un rato
+// (o hls.js/mpegts.js se quedan colgados en silencio) sin avisar con ningún
+// error, así que el video simplemente se congela. En vez de comparar el
+// tiempo de reproducción cada tantos segundos (poco preciso), se escuchan
+// los eventos nativos "timeupdate"/"playing" del <video>: mientras el
+// stream avanza normalmente, el navegador los dispara varias veces por
+// segundo. Si pasan varios segundos sin ninguno de esos eventos, se asume
+// colgado y se reconecta solo.
+const WATCHDOG_STALL_MS = 14000;     // sin avance real por 14s = colgado (deja margen al buffer inicial más grande)
+const WATCHDOG_WAITING_STALL_MS = 8000; // si el navegador SÍ avisa que está buffering ("waiting"), no hace falta esperar los 14s completos
+const WATCHDOG_CHECK_MS = 3000;      // cada cuánto se revisa
+const WATCHDOG_MAX_AUTO_RELOADS = 6; // evita loops si el servidor está caído de verdad
+
+let watchdogLastProgressAt = 0;
+let watchdogUserPaused = false; // true solo si el usuario pausó con buffer sano
+let watchdogWaitingSince = 0;   // desde cuándo el <video> está en estado "waiting" (buffering) sin cortar
+
+function watchdogMarkProgress(){
+  watchdogLastProgressAt = Date.now();
+  watchdogWaitingSince = 0;
+  watchdogAutoReloads = 0; // hubo avance real: se resetea el contador de reintentos
+}
+
+// El evento "waiting" avisa que el navegador se quedó sin buffer (empezó a
+// congelarse) mucho antes de que se cumplan los 14s de "sin avance" que usa
+// el chequeo general. Si sigue en ese estado varios segundos seguidos, se
+// reconecta sin esperar el resto del margen: reduce el tiempo de imagen
+// congelada que se percibe en cada corte.
+function watchdogOnWaiting(){
+  if(!watchdogWaitingSince) watchdogWaitingSince = Date.now();
+}
+
+function watchdogOnPause(){
+  const player = $("exp_nativePlayer");
+  // Si se pausó teniendo buffer de sobra (readyState alto), es casi seguro
+  // que fue el usuario quien le dio pausa a propósito: se respeta y no se
+  // toca. Si se pausó con poco o nada de buffer, lo más probable es que el
+  // navegador/mpegts.js se haya quedado colgado solo tras un corte (por
+  // ejemplo, un play() automático bloqueado por la política de autoplay).
+  watchdogUserPaused = player.readyState >= 3 && !player.ended;
+}
+function watchdogOnPlay(){
+  watchdogUserPaused = false;
+  watchdogLastProgressAt = Date.now();
+}
+
+function startWatchdog(){
+  stopWatchdog();
+  watchdogLastProgressAt = Date.now();
+  watchdogUserPaused = false;
+  watchdogWaitingSince = 0;
+  const player = $("exp_nativePlayer");
+  player.addEventListener("timeupdate", watchdogMarkProgress);
+  player.addEventListener("playing", watchdogMarkProgress);
+  player.addEventListener("pause", watchdogOnPause);
+  player.addEventListener("play", watchdogOnPlay);
+  player.addEventListener("waiting", watchdogOnWaiting);
+  console.log("[watchdog] iniciado para", currentPlayerUrl);
+
+  function attemptReconnect(reason){
+    if(watchdogAutoReloads >= WATCHDOG_MAX_AUTO_RELOADS){
+      console.log("[watchdog] máximo de reintentos alcanzado, me rindo");
+      setPlayerStatus("La reproducción se sigue cortando y no se pudo reconectar automáticamente. Revisa el servidor o prueba 'Abrir en VLC'.", "bad");
+      stopWatchdog();
+      return;
+    }
+    watchdogAutoReloads++;
+    console.log(`[watchdog] ${reason}, reconectando (intento ${watchdogAutoReloads})`);
+    setPlayerStatus(`${reason}, reconectando automáticamente (intento ${watchdogAutoReloads}/${WATCHDOG_MAX_AUTO_RELOADS})...`, "warn");
+    silentReload();
+  }
+
+  watchdogTimer = setInterval(()=>{
+    if(!currentPlayerUrl) return;
+    if(player.style.display === "none") return; // en modo iframe no se puede vigilar
+
+    if(player.ended){
+      // En un canal EN VIVO, "ended" no debería pasar nunca de forma normal:
+      // significa que el servidor cerró la conexión desde su lado (visto en
+      // consola como "MediaSource onSourceEnded"). Se reconecta de una,
+      // sin esperar el conteo de "sin avance".
+      watchdogLastProgressAt = Date.now();
+      attemptReconnect("El servidor cerró la conexión del stream");
+      return;
+    }
+
+    if(player.paused){
+      if(watchdogUserPaused){
+        watchdogLastProgressAt = Date.now(); // pausa a propósito: se respeta
+        return;
+      }
+      // Pausa no intencional (probablemente un play() automático bloqueado
+      // tras reconectar): se intenta reanudar directo, más barato que
+      // reconectar desde cero. Si no funciona, el contador de "sin avance"
+      // de abajo lo terminará detectando igual y forzará una reconexión.
+      console.log("[watchdog] el video quedó en pausa solo, intento reanudar");
+      const p = player.play();
+      if(p && p.catch) p.catch(()=>{});
+    }
+
+    if(watchdogWaitingSince){
+      const waitingFor = Date.now() - watchdogWaitingSince;
+      if(waitingFor >= WATCHDOG_WAITING_STALL_MS){
+        console.log(`[watchdog] en estado "waiting" hace ${Math.round(waitingFor/1000)}s, reconectando sin esperar más`);
+        watchdogLastProgressAt = Date.now();
+        watchdogWaitingSince = 0;
+        attemptReconnect("Reproducción sin buffer");
+        return;
+      }
+    }
+
+    const stalledFor = Date.now() - watchdogLastProgressAt;
+    console.log(`[watchdog] sin avance hace ${Math.round(stalledFor/1000)}s (paused:${player.paused} readyState:${player.readyState})`);
+    if(stalledFor >= WATCHDOG_STALL_MS){
+      watchdogLastProgressAt = Date.now(); // evita disparar de nuevo antes del próximo intento
+      attemptReconnect("Reproducción congelada");
+    }
+  }, WATCHDOG_CHECK_MS);
+}
+
+function stopWatchdog(){
+  if(watchdogTimer){ clearInterval(watchdogTimer); watchdogTimer = null; }
+  const player = $("exp_nativePlayer");
+  player.removeEventListener("timeupdate", watchdogMarkProgress);
+  player.removeEventListener("playing", watchdogMarkProgress);
+  player.removeEventListener("pause", watchdogOnPause);
+  player.removeEventListener("play", watchdogOnPlay);
+  player.removeEventListener("waiting", watchdogOnWaiting);
+}
+
+// Igual que reloadPlayer() pero sin alert ni intento de restaurar posición
+// (para un live no tiene sentido); pensado para la reconexión automática.
+function silentReload(){
+  if(!currentPlayerUrl) return;
+  const separator = currentPlayerUrl.includes("?") ? "&" : "?";
+  const refreshedUrl = `${currentPlayerUrl}${separator}_reload=${Date.now()}`;
+  startPlayer(refreshedUrl, true);
+}
+
+function isHlsUrl(url){
+  return /\.m3u8(?:$|[?#])/i.test(url);
+}
+
+// mp4/webm/mov sí los reproduce el <video> nativo sin ayuda. Todo lo demás
+// (típicamente .ts o URLs de Xtream sin extensión) se trata como MPEG-TS,
+// que es el formato que casi siempre usan los paneles Xtream para "live".
+function isDirectPlayableUrl(url){
+  return /\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(url);
+}
+
+// Alterna entre el <video> y el <iframe> de último recurso.
+function showVideoPlayer(){
+  $("exp_nativePlayer").style.display = "block";
+  $("exp_iframePlayer").style.display = "none";
+  $("exp_iframePlayer").src = "about:blank";
+}
+function showIframePlayer(){
+  $("exp_nativePlayer").style.display = "none";
+  $("exp_iframePlayer").style.display = "block";
+}
+
+// Verdadero último recurso: un <iframe> apuntando directo a la URL. A
+// diferencia de un <video src=...> (que el navegador pide como "sub-recurso
+// de video"), un iframe navega casi igual que una pestaña nueva, así que
+// puede lograr lo mismo que "Abrir enlace" pero embebido en la página.
+function tryIframeFallback(url, reason){
+  const player = $("exp_nativePlayer");
+  destroyHls();
+  destroyMpegts();
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  showIframePlayer();
+  $("exp_iframePlayer").src = url;
+  setPlayerStatus(`${reason} Mostrando el stream embebido (igual que 'Abrir enlace'). Si tampoco carga aquí, usa 'Abrir en VLC'.`, "warn");
+}
+
+// Último recurso: cargar la URL directo en el <video>, exactamente igual
+// que hace "Abrir enlace" (sin pasar por hls.js/mpegts.js). Esto evita las
+// restricciones de CORS que sí aplican a fetch/XHR (usados por esas
+// librerías) pero que NO aplican a la carga nativa de un <video src=...>.
+function tryNativeFallback(url, autoplay, reason){
+  const player = $("exp_nativePlayer");
+  destroyHls();
+  destroyMpegts();
+  showVideoPlayer();
+  player.src = url;
+  player.load();
+  setPlayerStatus(`${reason} Probando reproducción directa del navegador (igual que 'Abrir enlace')...`, "warn");
+  if(autoplay){
+    const p = player.play();
+    if(p && typeof p.catch==="function"){
+      p.catch(err=>{
+        console.warn("Reproducción HTML5:",err);
+        // El listener global de "error" del <video> (más abajo) es quien
+        // decide si escala al iframe, para no disparar el fallback dos veces.
+      });
+    }
+  }
+}
+
+function startPlayer(url, autoplay=true){
+  const player = $("exp_nativePlayer");
+
+  destroyHls();
+  destroyMpegts();
+  showVideoPlayer();
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  setPlayerStatus("Cargando stream...", "warn");
+  startWatchdog();
+
+  // Safari and some Apple browsers reproduce HLS natively.
+  if(isHlsUrl(url) && player.canPlayType("application/vnd.apple.mpegurl")){
+    player.src = url;
+    player.load();
+    if(autoplay){
+      const p = player.play();
+      if(p && p.catch) p.catch(()=>{});
+    }
+    setPlayerStatus("Reproduciendo HLS con soporte nativo del navegador.", "ok");
+    return;
+  }
+
+  // Chrome, Edge and Firefox normally need HLS.js.
+  if(isHlsUrl(url)){
+    if(!window.Hls || !Hls.isSupported()){
+      tryNativeFallback(url, autoplay, "HLS.js no está disponible en este navegador.");
+      return;
+    }
+
+    let networkRetries = 0;
+    let mediaRetries = 0;
+
+    hlsInstance = new Hls({
+      enableWorker: true,
+      lowLatencyMode: true,
+      backBufferLength: 60,
+      maxBufferLength: 30,
+      manifestLoadingTimeOut: 15000,
+      levelLoadingTimeOut: 15000,
+      fragLoadingTimeOut: 20000
+    });
+
+    hlsInstance.loadSource(url);
+    hlsInstance.attachMedia(player);
+
+    // Si un fragmento se termina de bajar bien, es señal de que la conexión
+    // ya se recuperó: se resetea la cuota de reintentos "suaves" para que
+    // baches aislados y sin relación entre sí (normales en sesiones largas)
+    // no terminen agotando el cupo y forzando una reconexión completa
+    // innecesaria la próxima vez que haya un corte.
+    hlsInstance.on(Hls.Events.FRAG_BUFFERED, ()=>{
+      networkRetries = 0;
+      mediaRetries = 0;
+    });
+
+    hlsInstance.on(Hls.Events.MANIFEST_PARSED, ()=>{
+      if(autoplay){
+        const p = player.play();
+        if(p && p.catch) p.catch(()=>{});
+      }
+      setPlayerStatus("Stream HLS cargado mediante HLS.js.", "ok");
+    });
+
+    hlsInstance.on(Hls.Events.ERROR, (_event, data)=>{
+      console.warn("HLS.js:", data);
+
+      if(!data.fatal) return;
+
+      if(data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries<2){
+        networkRetries++;
+        setPlayerStatus("Error de red HLS. Reintentando...", "bad");
+        try{ hlsInstance.startLoad(); }catch(e){}
+      }else if(data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries<2){
+        mediaRetries++;
+        setPlayerStatus("Error multimedia HLS. Intentando recuperar...", "bad");
+        try{ hlsInstance.recoverMediaError(); }catch(e){}
+      }else if(watchdogAutoReloads < WATCHDOG_MAX_AUTO_RELOADS){
+        // La recuperación "suave" de hls.js no alcanzó: se reconecta desde
+        // cero (comparte el mismo cupo de intentos que el vigilante) antes
+        // de caer al fallback nativo, que casi nunca sirve para .m3u8 en
+        // navegadores sin soporte HLS nativo.
+        watchdogAutoReloads++;
+        console.log(`[hls] fatal, reconectando desde cero (intento ${watchdogAutoReloads})`);
+        setPlayerStatus(`HLS.js no pudo recuperarse, reconectando desde cero (intento ${watchdogAutoReloads}/${WATCHDOG_MAX_AUTO_RELOADS})...`, "warn");
+        silentReload();
+      }else{
+        // hls.js necesita CORS para bajar el manifiesto y los segmentos por
+        // código (fetch/XHR). Si el servidor no lo permite, se cae aquí aunque
+        // el navegador sí pudiera reproducir la URL de forma directa.
+        tryNativeFallback(url, autoplay, "HLS.js no pudo reproducir este stream tras varios intentos (probablemente el servidor bloquea las peticiones CORS que hls.js necesita).");
+      }
+    });
+    return;
+  }
+
+  // La mayoría de los enlaces "live" de Xtream son MPEG-TS crudo (.ts o sin
+  // extensión), que el <video> nativo del navegador no puede decodificar
+  // directamente. mpegts.js remuxa ese TS a fragmentos reproducibles
+  // mediante Media Source Extensions.
+  if(!isDirectPlayableUrl(url) && window.mpegts && mpegts.isSupported && mpegts.isSupported()){
+    mpegtsInstance = mpegts.createPlayer(
+      { type:"mpegts", isLive:true, url:url },
+      {
+        enableWorker: true,
+        liveBufferLatencyChasing: false, // evita saltos/cortes agresivos
+        autoCleanupSourceBuffer: true,
+        autoCleanupMaxBackwardDuration: 30,
+        autoCleanupMinBackwardDuration: 10,
+        fixAudioTimestampGap: true,
+        // Buffer inicial más grande: tarda un poco más en arrancar, pero
+        // absorbe baches de red al inicio en vez de trabarse a los pocos
+        // segundos (el patrón "se cuelga en el segundo 0, se reconecta, se
+        // vuelve a colgar" es típico de arrancar a reproducir con muy poco
+        // margen de buffer).
+        enableStashBuffer: true,
+        stashInitialSize: 768*1024,
+        lazyLoad: false,
+        lazyLoadMaxDuration: 0
+      }
+    );
+
+    let mpegtsErrored = false;
+    mpegtsInstance.attachMediaElement(player);
+    mpegtsInstance.load();
+
+    mpegtsInstance.on(mpegts.Events.ERROR, (type, detail)=>{
+      if(mpegtsErrored) return;
+      mpegtsErrored = true;
+      console.warn("mpegts.js:", type, detail);
+      // Antes esto saltaba directo al <video> nativo, que casi nunca puede
+      // decodificar .ts crudo. Como ya sabemos que reconectar con
+      // mpegts.js SÍ funciona (comparte el mismo cupo de reintentos que el
+      // vigilante), se prueba eso primero y recién se cae al resto de la
+      // cadena (nativo → iframe) si se agotan los intentos.
+      if(watchdogAutoReloads < WATCHDOG_MAX_AUTO_RELOADS){
+        watchdogAutoReloads++;
+        console.log(`[mpegts] error, reconectando (intento ${watchdogAutoReloads})`);
+        setPlayerStatus(`mpegts.js reportó un error, reconectando automáticamente (intento ${watchdogAutoReloads}/${WATCHDOG_MAX_AUTO_RELOADS})...`, "warn");
+        silentReload();
+      }else{
+        tryNativeFallback(url, autoplay, "mpegts.js no pudo reproducir este stream tras varios intentos (posible CORS/protección de referer, o el servidor cortó el stream).");
+      }
+    });
+
+    if(autoplay){
+      const p = mpegtsInstance.play();
+      if(p && p.catch) p.catch(()=>{});
+    }
+    setPlayerStatus("Reproduciendo con mpegts.js (MPEG-TS).", "ok");
+    return;
+  }
+
+  // Fallback for MP4, TS or formats directly recognized by the browser.
+  player.src = url;
+  player.load();
+  setPlayerStatus("Cargando con reproducción nativa del navegador (MP4/TS)...", "warn");
+  if(autoplay){
+    const p = player.play();
+    if(p && typeof p.catch==="function"){
+      p.catch(err=>{
+        console.warn("Reproducción HTML5:",err);
+        setPlayerStatus("El navegador no pudo reproducir este formato. Prueba con M3U8, 'Abrir en VLC', o revisa 'Diagnóstico'.", "bad");
+      });
+    }
+  }
+}
+
+function playStream(s){
+  if(s.__content_type==="series"){
+    alert("Para reproducir una serie primero es necesario cargar sus episodios.");
+    return;
+  }
+
+  const url = streamURL(s);
+  currentPlayerUrl = url;
+  watchdogAutoReloads = 0;
+
+  $("exp_playerTitle").textContent = s.name || "Sin nombre";
+  $("exp_playerMeta").textContent =
+    `${s.__category_name || "Sin categoría"} · ${s.__content_type} · ${extensionFor(s)}`;
+  $("exp_playerUrl").textContent = url;
+
+  startPlayer(url, true);
+  $("exp_nativePlayer").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function stopPlayer(){
+  const player = $("exp_nativePlayer");
+  stopWatchdog();
+  destroyHls();
+  destroyMpegts();
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  showVideoPlayer();
+
+  currentPlayerUrl = "";
+  $("exp_playerTitle").textContent = "Selecciona un canal o película";
+  $("exp_playerMeta").textContent =
+    "M3U8 usa HLS.js (Chrome/Edge/Firefox) o soporte nativo (Safari). TS usa mpegts.js.";
+  $("exp_playerUrl").textContent = "";
+  setExpStatus("Reproductor detenido.");
+}
+
+function reloadPlayer(){
+  if(!currentPlayerUrl){
+    alert("No hay ningún stream cargado.");
+    return;
+  }
+
+  watchdogAutoReloads = 0;
+  const player = $("exp_nativePlayer");
+  const savedTime = Number.isFinite(player.currentTime) ? player.currentTime : 0;
+  const separator = currentPlayerUrl.includes("?") ? "&" : "?";
+  const refreshedUrl = `${currentPlayerUrl}${separator}_reload=${Date.now()}`;
+
+  startPlayer(refreshedUrl, true);
+
+  player.addEventListener("loadedmetadata", function restorePosition(){
+    if(savedTime > 0 && Number.isFinite(player.duration)){
+      try{ player.currentTime = savedTime; }catch(e){}
+    }
+    player.removeEventListener("loadedmetadata", restorePosition);
+  });
+
+  setExpStatus("Reproductor HLS recargado.");
+}
+
+
+async function runDiagnostics(){
+ const box=$("exp_diagnosticBox");
+ box.textContent="Ejecutando diagnóstico...";
+ const out=[];
+ const c=credentials();
+ const t0=performance.now();
+ try{
+   const r=await fetch(`${c.host}/player_api.php?username=${encodeURIComponent(c.user)}&password=${encodeURIComponent(c.pass)}`,{cache:"no-store"});
+   out.push(`API: HTTP ${r.status}`);
+   try{
+     const j=await r.json();
+     out.push("Credenciales: "+((j.user_info&&String(j.user_info.auth)=="1")?"Correctas":"Rechazadas o respuesta distinta"));
+   }catch{
+     out.push("La API no devolvió JSON.");
+   }
+ }catch(e){
+   out.push("API inaccesible.");
+   out.push("Posible CORS, servidor caído o bloqueo.");
+   out.push(e.message);
+ }
+ if(currentPlayerUrl){
+   try{
+      const s=await fetch(currentPlayerUrl,{cache:"no-store"});
+      out.push(`Stream: HTTP ${s.status}`);
+      out.push("Content-Type: "+(s.headers.get("content-type")||"desconocido"));
+   }catch(e){
+      out.push("Stream inaccesible.");
+      out.push("Posible CORS o bloqueo del servidor.");
+      out.push(e.message);
+   }
+ } else {
+   out.push("No hay stream seleccionado.");
+ }
+ out.push(`Tiempo total: ${Math.round(performance.now()-t0)} ms`);
+ box.textContent=out.join("\n");
+ setExpStatus("Diagnóstico finalizado.");
+}
+
+function copyPlayerUrl(){
+  if(!currentPlayerUrl){
+    alert("No hay ningún stream seleccionado.");
+    return;
+  }
+  copyText(currentPlayerUrl);
+}
+
+function openPlayerUrl(){
+  if(!currentPlayerUrl){
+    alert("No hay ningún stream seleccionado.");
+    return;
+  }
+  window.open(currentPlayerUrl,"_blank","noopener,noreferrer");
+}
+
+function openInVLC(){
+  if(!currentPlayerUrl){
+    alert("No hay ningún stream seleccionado.");
+    return;
+  }
+  // VLC (escritorio y móvil) registra el esquema "vlc://" para abrir un
+  // stream directamente, sin pasar por las restricciones CORS del navegador.
+  const vlcLink = "vlc://" + currentPlayerUrl;
+  try{
+    window.location.href = vlcLink;
+  }catch(e){}
+  setPlayerStatus("Intentando abrir en VLC... Si no pasa nada, VLC no está instalado o el navegador bloqueó el enlace. Alternativa: pulsa 'Copiar URL' y en VLC ve a Medio → Abrir ubicación de red y pega la URL.", "warn");
+}
+
+function inspectItem(s){
+  const full = {...s, generated_url:streamURL(s)};
+  $("exp_inspectData").textContent = JSON.stringify(full,null,2);
+  $("exp_modal").classList.add("show");
+}
+
+function closeModal(e){
+  if(e.target.id==="exp_modal") $("exp_modal").classList.remove("show");
+}
+
+
+function exportStreams(){
+  const list = visibleStreams();
+  if(!list.length){ alert("No hay resultados visibles para exportar."); return; }
+  const type = $("exp_exportType").value;
+  const fmt = $("exp_streamFormat").value;
+  const baseName = `xtream_${$("exp_contentType").value}_${fmt}_${new Date().toISOString().slice(0,10)}`;
+
+  if(type==="csv"){
+    const rows=[["Nombre","ID","Categoria","Tipo","Formato","URL","Logo"]];
+    list.forEach(s=>rows.push([
+      s.name||"", itemId(s), s.__category_name||"", s.__content_type, extensionFor(s), streamURL(s), getLogo(s)
+    ]));
+    const content="\uFEFF"+rows.map(r=>r.map(csvEscape).join(",")).join("\n");
+    download(content,baseName+".csv","text/csv;charset=utf-8");
+  }
+
+  if(type==="m3u"){
+    let content="#EXTM3U\n";
+    list.forEach(s=>{
+      content+=`#EXTINF:-1 tvg-logo="${sanitizeAttr(getLogo(s))}" group-title="${sanitizeAttr(s.__category_name||"")}",${s.name||""}\n${streamURL(s)}\n`;
+    });
+    download(content,baseName+".m3u","audio/x-mpegurl;charset=utf-8");
+  }
+
+  if(type==="txt"){
+    const content=list.map(s=>streamURL(s)).join("\n");
+    download(content,baseName+".txt","text/plain;charset=utf-8");
+  }
+
+  if(type==="json"){
+    const content=JSON.stringify(list.map(s=>({
+      name:s.name||"",
+      id:itemId(s),
+      category:s.__category_name||"",
+      type:s.__content_type,
+      format:extensionFor(s),
+      url:streamURL(s),
+      logo:getLogo(s),
+      raw:s
+    })),null,2);
+    download(content,baseName+".json","application/json;charset=utf-8");
+  }
+}
+
+function sanitizeAttr(v){
+  return String(v||"").replace(/"/g,"'");
+}
+
+
+function saveProfile(){
+  const c=credentials();
+  localStorage.setItem("xtream_profile",JSON.stringify({host:c.host,user:c.user,pass:c.pass,type:$("exp_contentType").value}));
+  setExpStatus("Perfil guardado en este navegador.");
+}
+
+function loadProfile(){
+  const p=JSON.parse(localStorage.getItem("xtream_profile")||"null");
+  if(!p){ alert("No hay un perfil guardado."); return; }
+  $("exp_host").value=p.host||"";$("exp_user").value=p.user||"";$("exp_pass").value=p.pass||"";$("exp_contentType").value=p.type||"live";
+  setExpStatus("Perfil cargado.");
+}
+
+function clearProfile(){
+  localStorage.removeItem("xtream_profile");
+  setExpStatus("Perfil eliminado.");
+}
+
+function clearResults(){
+  streams=[];renderStreams();setExpStatus("Resultados limpiados.");
+}
+
+$("exp_nativePlayer").addEventListener("error",()=>{
+  if(!currentPlayerUrl) return;
+  // Si hls.js o mpegts.js siguen activos, ellos manejan sus propios errores
+  // (tienen su propio listener y ya deciden si escalan). Este listener
+  // genérico solo debe actuar cuando estamos en el intento de reproducción
+  // nativa directa, para no pisar esos mensajes ni disparar el fallback dos
+  // veces.
+  if(hlsInstance || mpegtsInstance) return;
+  if($("exp_iframePlayer").style.display === "block") return; // ya en el iframe
+
+  const player = $("exp_nativePlayer");
+  const codes = {1:"Carga abortada",2:"Error de red (posible CORS o protección de referer)",3:"Error al decodificar (formato/códec no soportado)",4:"Formato/URL no soportado por el navegador"};
+  const codeMsg = player.error ? (codes[player.error.code] || `Código ${player.error.code}`) : "desconocido";
+  tryIframeFallback(currentPlayerUrl, `El navegador no pudo reproducir el stream de forma nativa (${codeMsg}).`);
+});
+
+// --- Puente con el Organizador: envía una cuenta directo al explorador/probador ---
+function testInExplorer(host, user, pass){
+  $("exp_host").value = host || "";
+  $("exp_user").value = user || "";
+  $("exp_pass").value = pass || "";
+  document.getElementById("explorerCard").scrollIntoView({behavior:"smooth", block:"start"});
+  setExpStatus("Cuenta enviada desde el Organizador. Cargando categorías...");
+  loadCategories();
+}
+
+// ============ Inicialización ============
+updateConcurrencyOptions();
+renderAccounts();
+renderStreams();
+
+</script>
+</body>
+</html>
